@@ -260,7 +260,11 @@ function setPhase(phase, seconds) {
     猜词: "guessing",
     结算: "result",
   }[phase] || phase;
-  if (!PHASES.includes(normalized)) return;
+  if (!PHASES.includes(normalized)) {
+    console.warn(`setPhase：未知阶段“${phase}”，已忽略。可用阶段：${PHASES.join("、")}`);
+    setStatus(`未知阶段：${phase}`);
+    return;
+  }
   game.phase = normalized;
   game.timer = seconds === undefined ? PHASE_DURATION[normalized] : Math.max(0, Number(seconds) || 0);
   if (normalized === "choosing") resetRoundStatuses("选词中");
@@ -269,8 +273,18 @@ function setPhase(phase, seconds) {
 }
 
 function setChoices(words) {
-  if (!Array.isArray(words) || !words.length) return;
-  game.choices = words.slice(0, 3).map((word) => String(word || "").trim()).filter(Boolean);
+  if (!Array.isArray(words) || !words.length) {
+    console.warn("setChoices：需要一个非空的词语数组，已忽略。", words);
+    setStatus("setChoices 参数无效");
+    return;
+  }
+  const cleaned = words.slice(0, 3).map((word) => String(word || "").trim()).filter(Boolean);
+  if (!cleaned.length) {
+    console.warn("setChoices：过滤后没有有效词语，已忽略。", words);
+    setStatus("setChoices 无有效词语");
+    return;
+  }
+  game.choices = cleaned;
   renderGame();
 }
 
@@ -278,7 +292,11 @@ function setPainter(indexOrName) {
   const index = Number.isInteger(indexOrName)
     ? indexOrName
     : game.players.findIndex((player) => player.name === indexOrName);
-  if (index < 0 || index >= game.players.length) return;
+  if (index < 0 || index >= game.players.length) {
+    console.warn(`setPainter：找不到画手“${indexOrName}”，已忽略。`);
+    setStatus(`找不到画手：${indexOrName}`);
+    return;
+  }
   game.painterIndex = index;
   game.players.forEach((player, i) => {
     player.status = i === index ? "绘画中" : "";
@@ -568,12 +586,19 @@ function setAutoLoop(enabled) {
   }
   if (!enabled) return;
   autoTimer = window.setInterval(() => {
-    if (!["countdown", "choosing", "drawing", "guessing", "result"].includes(game.phase)) return;
-    if (game.timer > 0) {
-      game.timer -= 1;
-      renderGame();
-    } else {
-      advancePhase();
+    try {
+      if (!["countdown", "choosing", "drawing", "guessing", "result"].includes(game.phase)) return;
+      if (game.timer > 0) {
+        game.timer -= 1;
+        renderGame();
+      } else {
+        advancePhase();
+      }
+    } catch (error) {
+      setAutoLoop(false);
+      autoLoopToggle.checked = false;
+      setStatus("自动倒计时出错，已停止");
+      console.error("自动倒计时循环出错，已停止：", error);
     }
   }, 1000);
 }
@@ -746,7 +771,8 @@ function renderedPathLength(node) {
   if (!node) return 0;
   try {
     return node.getTotalLength();
-  } catch {
+  } catch (error) {
+    console.warn(`无法测量 SVG 路径长度（stroke #${node.dataset?.strokeIndex ?? "?"}）：`, error);
     return 0;
   }
 }
@@ -961,7 +987,10 @@ function renderPhoneInput() {
     drawing: "绘画中不能发言",
     guessing: "按字数输入答案",
     result: "本轮结束，等待下一轮",
-  }[game.phase];
+  }[game.phase] ?? "";
+  if (!phoneInput.firstChild) {
+    phoneInput.insertBefore(document.createTextNode(""), phoneInput.firstChild);
+  }
   phoneInput.firstChild.nodeValue = `${value} `;
 }
 
@@ -1185,7 +1214,69 @@ function toggleReady() {
   renderGame();
 }
 
+function validateDom() {
+  const required = {
+    drawLayer: svg,
+    ".phone-bg": phoneBg,
+    code: codeEl,
+    runBtn,
+    debugBtn,
+    stopBtn,
+    clearBtn,
+    roomLabel,
+    wordInput,
+    word: wordLabel,
+    timer: timerLabel,
+    brushSwatches,
+    canvasSwatches,
+    widthChoices,
+    delayInput,
+    speedInput,
+    safeToggle,
+    gridToggle,
+    strokeCount,
+    timeEstimate,
+    boundsReport,
+    statusText,
+    phaseSelect,
+    painterSelect,
+    guessInput,
+    readyBtn,
+    phoneReadyBtn,
+    startBtn,
+    nextBtn,
+    autoLoopToggle,
+    lobbyTitle,
+    readyCount,
+    choiceWords,
+    answerLine,
+    scoreLine,
+    players: playersEl,
+    chatList,
+    phoneInput,
+    toolPen,
+    toolPalette,
+    toolBucket,
+    toolUndo,
+    toolRedo,
+    debugPanel,
+    debugSummary,
+    debugList,
+  };
+  const missing = Object.keys(required).filter((key) => !required[key]);
+  if (missing.length) {
+    throw new Error(`页面缺少必需的元素：${missing.join("、")}`);
+  }
+}
+
 function init() {
+  try {
+    validateDom();
+  } catch (error) {
+    console.error(error);
+    alert(error.message || String(error));
+    throw error;
+  }
   codeEl.value = defaultCode;
   addChat("小总管", "安开始画了，提示：3个字");
   addChat("小总管", "提示：服饰");
