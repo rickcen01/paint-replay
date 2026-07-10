@@ -170,6 +170,10 @@ function setStatus(text) {
   statusText.textContent = text;
 }
 
+function removeNodes(nodes) {
+  for (const node of nodes) node.remove();
+}
+
 function normalizeHex(value) {
   const text = String(value || "").trim();
   if (/^#[0-9a-f]{6}$/i.test(text)) return text.toLowerCase();
@@ -578,15 +582,23 @@ function setAutoLoop(enabled) {
   }, 1000);
 }
 
-function clearDrawing(update = true) {
-  stopRequested = true;
+function clearRenderedDrawing() {
+  removeNodes(svg.querySelectorAll(".stroke"));
+  clearDebugOverlays();
+}
+
+function resetDrawingState() {
   strokes = [];
   redoStack = [];
   rejectedStrokes = [];
   strokeSerial = 0;
-  [...svg.querySelectorAll(".stroke")].forEach((node) => node.remove());
-  clearDebugOverlays();
+  clearRenderedDrawing();
   clearDebugReport();
+}
+
+function clearDrawing(update = true) {
+  stopRequested = true;
+  resetDrawingState();
   if (update) {
     updateStats();
     setStatus("已清空");
@@ -594,7 +606,7 @@ function clearDrawing(update = true) {
 }
 
 function clearDebugOverlays() {
-  debugOverlays.forEach((node) => node.remove());
+  removeNodes(debugOverlays);
   debugOverlays = [];
 }
 
@@ -620,7 +632,7 @@ function redoStroke() {
 }
 
 function renderGuides() {
-  guides.forEach((node) => node.remove());
+  removeNodes(guides);
   guides = [];
   if (gridToggle.checked) {
     for (let x = 200; x <= 900; x += 100) addGuideLine(x, BOARD.top, x, BOARD.bottom, "#d7dee6", 1, "4 10");
@@ -679,15 +691,13 @@ function appendPath(stroke, animate) {
 }
 
 function renderStrokes(animate) {
-  [...svg.querySelectorAll(".stroke")].forEach((node) => node.remove());
-  clearDebugOverlays();
+  clearRenderedDrawing();
   for (const stroke of strokes) appendPath(stroke, animate);
 }
 
 async function play() {
   stopRequested = false;
-  [...svg.querySelectorAll(".stroke")].forEach((node) => node.remove());
-  clearDebugOverlays();
+  clearRenderedDrawing();
   setStatus("绘制中");
   const speed = Number(speedInput.value) || 1;
   for (const stroke of strokes) {
@@ -1066,13 +1076,7 @@ function getApi() {
 
 function prepareExecution() {
   stopRequested = true;
-  [...svg.querySelectorAll(".stroke")].forEach((node) => node.remove());
-  clearDebugOverlays();
-  clearDebugReport();
-  strokes = [];
-  redoStack = [];
-  rejectedStrokes = [];
-  strokeSerial = 0;
+  resetDrawingState();
   brush = {
     color: colorEntry(activeBrush).color,
     sourceColor: activeBrush,
@@ -1101,28 +1105,31 @@ async function evaluateCode() {
   await fn(...values);
 }
 
-async function runCode() {
+function handleCodeError(error) {
+  setStatus("代码错误");
+  console.error(error);
+  alert(error.message || String(error));
+}
+
+async function executeUserCode(status, onSuccess) {
   prepareExecution();
-  setStatus("解析中");
+  setStatus(status);
   try {
     await evaluateCode();
     updateStats();
     renderGame();
-    await play();
+    await onSuccess();
   } catch (error) {
-    setStatus("代码错误");
-    console.error(error);
-    alert(error.message || String(error));
+    handleCodeError(error);
   }
 }
 
+async function runCode() {
+  await executeUserCode("解析中", play);
+}
+
 async function debugCode() {
-  prepareExecution();
-  setStatus("调试中");
-  try {
-    await evaluateCode();
-    updateStats();
-    renderGame();
+  await executeUserCode("调试中", () => {
     renderStrokes(false);
     const report = analyzeRender();
     renderDebugReport(report);
@@ -1133,11 +1140,7 @@ async function debugCode() {
     } else {
       setStatus("调试通过");
     }
-  } catch (error) {
-    setStatus("代码错误");
-    console.error(error);
-    alert(error.message || String(error));
-  }
+  });
 }
 
 function bindEvents() {
