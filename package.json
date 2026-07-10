@@ -1,0 +1,14 @@
+{
+  "name": "paint-replay",
+  "version": "1.0.0",
+  "description": "本地静态 HTML「你画我猜」复盘工具",
+  "private": true,
+  "scripts": {
+    "test": "node --test",
+    "coverage": "c8 --reporter=text --reporter=html --reporter=lcov --include=app.js node --test"
+  },
+  "devDependencies": {
+    "c8": "^10.1.2",
+    "jsdom": "^24.1.3"
+  }
+}

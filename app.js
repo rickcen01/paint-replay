@@ -1206,4 +1206,104 @@ function init() {
   }
 }
 
-init();
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = {
+    SCREEN_W,
+    SCREEN_H,
+    SAFE,
+    BOARD,
+    PHASES,
+    PHASE_DURATION,
+    PALETTE,
+    WIDTHS,
+    WORD_BANK,
+    ns,
+    normalizeHex,
+    hexToRgb,
+    distance,
+    colorEntry,
+    exactPaletteReference,
+    setWord,
+    setTimer,
+    setPhase,
+    setChoices,
+    setPainter,
+    setBrush,
+    setCanvas,
+    eraser,
+    pen,
+    pointOutOfBounds,
+    pathData,
+    round,
+    addStroke,
+    sw,
+    swipe,
+    line,
+    poly,
+    polygon,
+    ellipsePoints,
+    ell,
+    ellipse,
+    bez,
+    bezier,
+    dot,
+    star,
+    sleep,
+    addChat,
+    readyTotal,
+    resetRoundStatuses,
+    chooseWord,
+    showResult,
+    submitGuess,
+    nextRound,
+    advancePhase,
+    clearDrawing,
+    undoStroke,
+    redoStroke,
+    updateStats,
+    renderStrokes,
+    renderGame,
+    estimateLength,
+    strokeBounds,
+    rectIntersects,
+    rectInside,
+    colorDistanceHex,
+    renderedPathLength,
+    analyzeRender,
+    escapeHtml,
+    phaseText,
+    getApi,
+    prepareExecution,
+    toggleReady,
+    init,
+    get strokes() {
+      return strokes;
+    },
+    get redoStack() {
+      return redoStack;
+    },
+    get rejectedStrokes() {
+      return rejectedStrokes;
+    },
+    get brush() {
+      return brush;
+    },
+    get game() {
+      return game;
+    },
+    get canvasColor() {
+      return canvasColor;
+    },
+    get activeBrush() {
+      return activeBrush;
+    },
+    get activeCanvas() {
+      return activeCanvas;
+    },
+    get selectedWidth() {
+      return selectedWidth;
+    },
+  };
+} else {
+  init();
+}

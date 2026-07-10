@@ -24,3 +24,13 @@ index.html?autorun=1
 - 按实测游戏色板限制画笔和画布颜色。
 - 支持 `pen`、`sw`、`bez`、`ell`、`dot`、`star` 等绘图 API。
 - 支持笔画调试：检查代码生成笔画数、实际 SVG 路径数、可见笔画数、越界、同色、过快、无效坐标等问题。
+
+## 测试
+
+单元测试使用 Node 内置测试运行器（`node:test`）与 jsdom，覆盖颜色映射、几何计算、笔画生成、游戏流程与调试分析等逻辑。
+
+```bash
+npm install
+npm test        # 运行单元测试
+npm run coverage # 运行测试并生成覆盖率报告（text + html + lcov）
+```
